@@ -49,6 +49,16 @@ e retomar de onde parou. Uso pessoal. O dono prefere receber o resultado complet
 - Desempenho: `Entry` guarda `sortKey`/`ext` pré-calculados; ordenação feita no executor (não na thread principal); a pasta só é recarregada uma vez (onResume só atualiza a lista). Legendas externas: filtra só os arquivos de legenda (antes era quadrático e rodava na thread principal).
 - Aleatório: botão 🔀 na pasta (vídeos/áudios ou fotos da pasta atual, sem subpastas); no player o botão de embaralhar do controle e modo repetir tudo; nas fotos, 🔀 e ▶ (apresentação a cada 5 s).
 
+## Ajustes v8 (posição do painel calculada na mão)
+- Fotos da v7 no tablet provaram que a v7 estava instalada, mas o painel aparecia errado:
+  título e ajustes no topo, botões do vídeo no meio da tela e a linha do tempo sumida.
+- Na v8 a raiz do player virou uma ViewGroup própria (`PlayerRoot`) que calcula as coordenadas:
+  o vídeo ocupa a tela toda; o painel é medido com altura fixa (título 34dp + ajustes 60dp +
+  botões 76dp + linha do tempo 68dp + margens) e desenhado SEMPRE em `y = alturaTela - alturaPainel`.
+- Não usamos mais gravity/weight/wrap_content na vertical. Cada faixa tem altura exata em dp.
+- Os botões dentro de cada faixa continuam com peso horizontal (funcionava no tablet).
+- Título do vídeo agora começa com "v8 · "; faixa verde "✔ VERSÃO 8 NOVA"; APK `MeuPlayer-v8-INSTALE-ESTE.apk`.
+
 ## Ajustes v7 (para descobrir qual app está instalado no tablet)
 - Nome do app mudou para "Meu Player NOVO" (aparece embaixo do ícone e em Configurações > Apps).
 - Tela inicial mostra "✔ VERSÃO 7 NOVA · controles do vídeo embaixo" em verde e fonte grande.

@@ -61,7 +61,7 @@ class MainActivity : AppCompatActivity() {
         header.addView(button("⚙  Ajustes") { showSettings() })
         root.addView(header)
         root.addView(
-            label("✔ VERSÃO 7 NOVA · controles do vídeo embaixo", 20f, 0xFF4CAF50.toInt(), bold = true)
+            label("✔ VERSÃO 8 NOVA · controles do vídeo embaixo", 20f, 0xFF4CAF50.toInt(), bold = true)
                 .apply { setPadding(0, dp(6), 0, dp(6)) }
         )
 

@@ -1,6 +1,7 @@
 package com.meuplayer.app
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
@@ -17,7 +18,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -111,67 +111,129 @@ class PlayerActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ UI
 
+    /**
+     * Raiz do player: posiciona o vídeo e o painel NA MÃO, com coordenadas calculadas.
+     * Não depende de gravity, weight nem wrap_content na vertical: o painel é sempre
+     * desenhado colado na base da tela, com a altura exata que calculamos.
+     */
+    private class PlayerRoot(context: Context) : ViewGroup(context) {
+        lateinit var video: View
+        var hud: View? = null
+        lateinit var panel: View
+        var panelH = 0 // altura do painel em pixels (calculada em buildUi)
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val w = MeasureSpec.getSize(widthMeasureSpec)
+            val h = MeasureSpec.getSize(heightMeasureSpec)
+            setMeasuredDimension(w, h)
+            val exW = MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY)
+            video.measure(exW, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+            val ph = panelH.coerceIn(0, h)
+            panel.measure(exW, MeasureSpec.makeMeasureSpec(ph, MeasureSpec.EXACTLY))
+            hud?.let {
+                it.measure(
+                    MeasureSpec.makeMeasureSpec(w, MeasureSpec.AT_MOST),
+                    MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST)
+                )
+            }
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            val w = r - l
+            val h = b - t
+            video.layout(0, 0, w, h)
+            val ph = panelH.coerceIn(0, h)
+            panel.layout(0, h - ph, w, h) // SEMPRE colado na base
+            hud?.let {
+                val hw = it.measuredWidth
+                val hh = it.measuredHeight
+                it.layout((w - hw) / 2, (h - hh) / 2, (w + hw) / 2, (h + hh) / 2)
+            }
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun buildUi() {
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        val root = PlayerRoot(this).apply { setBackgroundColor(Color.BLACK) }
 
         playerView = PlayerView(this).apply {
             useController = false // os controles são os nossos, ficam embaixo
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
         }
-        root.addView(playerView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.video = playerView
+        root.addView(playerView, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-        // Painel de controles: TUDO na parte de baixo
+        // Alturas fixas (em dp) de cada faixa do painel.
+        val padTop = dp(10)
+        val titleH = dp(34)
+        val rowSetH = dp(60)
+        val rowMainH = dp(76)
+        val timeH = dp(68)
+        val padBottom = dp(14)
+        root.panelH = padTop + titleH + rowSetH + rowMainH + timeH + padBottom
+
+        // Painel de controles: TUDO na parte de baixo, nesta ordem:
+        // título -> ajustes -> botões do vídeo -> linha do tempo (última, na base)
         panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(48), dp(12), dp(28))
+            setPadding(dp(12), padTop, dp(12), padBottom)
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x00000000, 0xEE000000.toInt())
+                intArrayOf(0x55000000, 0xF0000000.toInt())
             )
         }
 
         // título do vídeo
         titleView = label("", 18f).apply {
+            gravity = Gravity.CENTER_VERTICAL
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(dp(14), 0, dp(14), dp(2))
+            setPadding(dp(14), 0, dp(14), 0)
         }
-        panel.addView(titleView)
+        panel.addView(titleView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, titleH))
 
         // linha de ajustes: velocidade, volume, embaralhar, repetir, legenda, áudio, girar, preencher
-        val rowSet = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        rowSet.addView(cell("−", 34f) { changeSpeed(-1) })
-        speedLabel = label("1x", 20f, bold = true).apply { gravity = Gravity.CENTER; minHeight = dp(60) }
+        val rowSet = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        rowSet.addView(cell("−", 30f) { changeSpeed(-1) })
+        speedLabel = label("1x", 20f, bold = true).apply { gravity = Gravity.CENTER }
         rowSet.addView(speedLabel, weightParams(1.3f))
-        rowSet.addView(cell("+", 34f) { changeSpeed(+1) })
-        rowSet.addView(cell("🔉", 28f) { changeVolume(-0.05f) })
-        rowSet.addView(cell("🔊", 28f) { changeVolume(+0.05f) })
-        shuffleBtn = cell("🔀", 28f) { toggleShuffle() }
-        repeatBtn = cell("🔁", 28f) { cycleRepeat() }
+        rowSet.addView(cell("+", 30f) { changeSpeed(+1) })
+        rowSet.addView(cell("🔉", 26f) { changeVolume(-0.05f) })
+        rowSet.addView(cell("🔊", 26f) { changeVolume(+0.05f) })
+        shuffleBtn = cell("🔀", 26f) { toggleShuffle() }
+        repeatBtn = cell("🔁", 26f) { cycleRepeat() }
         rowSet.addView(shuffleBtn)
         rowSet.addView(repeatBtn)
         rowSet.addView(cell("CC", 22f) { showTracks(C.TRACK_TYPE_TEXT) })
-        rowSet.addView(cell("🎧", 28f) { showTracks(C.TRACK_TYPE_AUDIO) })
-        rowSet.addView(cell("⟳", 34f) { toggleRotation() })
-        rowSet.addView(cell("⛶", 34f) { toggleFill() })
-        panel.addView(rowSet)
+        rowSet.addView(cell("🎧", 26f) { showTracks(C.TRACK_TYPE_AUDIO) })
+        rowSet.addView(cell("⟳", 30f) { toggleRotation() })
+        rowSet.addView(cell("⛶", 30f) { toggleFill() })
+        panel.addView(rowSet, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowSetH))
 
         // botões do vídeo: centralizados, logo acima da linha do tempo
-        val rowMain = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val rowMain = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         rowMain.addView(View(this), weightParams(1f))
-        rowMain.addView(cell("⏮", 40f) { previous() })
-        rowMain.addView(cell("⏪", 40f) { seekBy(-10_000) })
-        playBtn = cell("⏸", 50f) { togglePlay() }
+        rowMain.addView(cell("⏮", 38f) { previous() })
+        rowMain.addView(cell("⏪", 38f) { seekBy(-10_000) })
+        playBtn = cell("⏸", 48f) { togglePlay() }
         rowMain.addView(playBtn)
-        rowMain.addView(cell("⏩", 40f) { seekBy(10_000) })
-        rowMain.addView(cell("⏭", 40f) { next() })
+        rowMain.addView(cell("⏩", 38f) { seekBy(10_000) })
+        rowMain.addView(cell("⏭", 38f) { next() })
         rowMain.addView(View(this), weightParams(1f))
-        panel.addView(rowMain)
+        panel.addView(rowMain, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, rowMainH))
 
-        // linha do tempo: a última coisa embaixo, com o voltar no canto inferior esquerdo
-        val timeRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        timeRow.addView(cell("←", 44f) { finish() }, LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.WRAP_CONTENT))
+        // linha do tempo: a última faixa, colada na base, com o voltar no canto inferior esquerdo
+        val timeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        timeRow.addView(cell("←", 44f) { finish() }, LinearLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.MATCH_PARENT))
         timeCur = label("0:00", 15f).apply { minWidth = dp(60); gravity = Gravity.CENTER }
         timeDur = label("0:00", 15f).apply { minWidth = dp(60); gravity = Gravity.CENTER }
         seekBar = SeekBar(this).apply {
@@ -200,14 +262,13 @@ class PlayerActivity : AppCompatActivity() {
                 }
             })
         }
-        timeRow.addView(timeCur)
+        timeRow.addView(timeCur, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
         timeRow.addView(seekBar, weightParams(1f))
-        timeRow.addView(timeDur)
-        panel.addView(timeRow)
+        timeRow.addView(timeDur, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        panel.addView(timeRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, timeH))
 
-        root.addView(panel, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
-        ))
+        root.panel = panel
+        root.addView(panel, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, root.panelH))
 
         hud = label("", 26f).apply {
             gravity = Gravity.CENTER
@@ -215,7 +276,8 @@ class PlayerActivity : AppCompatActivity() {
             background = roundBg(0xAA000000.toInt(), dp(16).toFloat())
             visibility = View.GONE
         }
-        root.addView(hud, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        root.hud = hud
+        root.addView(hud, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // Gestos na tela do vídeo
         val g = Gestures()
@@ -232,13 +294,12 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun weightParams(w: Float) =
-        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, w)
+        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, w)
 
-    /** Botão de célula com largura igual aos vizinhos, bom para o dedão. */
+    /** Botão de célula com largura igual aos vizinhos e altura da faixa inteira, bom para o dedão. */
     private fun cell(text: String, size: Float, onClick: () -> Unit): TextView =
         label(text, size).apply {
             gravity = Gravity.CENTER
-            minHeight = dp(60)
             isClickable = true
             layoutParams = weightParams(1f)
             setOnClickListener {
@@ -462,7 +523,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun Entry.ext() = name.substringAfterLast('.', "").lowercase()
 
     private fun updateTitle() {
-        titleView.text = "v7 · " + (entries.getOrNull(currentIdx)?.name ?: "")
+        titleView.text = "v8 · " + (entries.getOrNull(currentIdx)?.name ?: "")
     }
 
     // ----------------------------------------------------------- Controles
