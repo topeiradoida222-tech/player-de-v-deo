@@ -1,0 +1,56 @@
+# PROJETO — Meu Player (passagem de bastão)
+
+Quem for continuar este projeto (Claude Desktop, DeepSeek ou outro): leia isto antes de mexer.
+
+## Objetivo
+Player de vídeo/áudio/fotos para o Galaxy Tab A7 (Android 12) do dono, sem anúncios, com senha, leitura de pendrive/SD
+e retomar de onde parou. Uso pessoal. O dono prefere receber o resultado completo, sem propostas "em etapas".
+
+## Estado
+- Código completo escrito, MAS NUNCA FOI COMPILADO (o ambiente onde foi escrito não tinha Android SDK nem acesso ao Maven do Google).
+  O primeiro passo é rodar o build e corrigir qualquer erro de compilação.
+- Build: Android Studio no Windows, `Build > Build APK(s)`. Gradle 8.10.2, AGP 8.7.3, Kotlin 2.1.21, compileSdk 35, minSdk 26.
+
+## Arquitetura (pasta app/src/main/java/com/meuplayer/app)
+- App.kt: callbacks de ciclo de vida de todas as telas. Aplica FLAG_SECURE e controla o bloqueio por senha
+  (trava depois de `Prefs.graceMs` em segundo plano; esconde a tela com INVISIBLE enquanto a LockActivity abre).
+- LockActivity.kt: tela de senha (modo entrar e modo `mode=set` para definir/alterar). Senha guardada como PBKDF2 + sal em Prefs.
+- MainActivity.kt: lista de pastas (SAF, permissão persistente), "Abrir um arquivo", ajustes.
+- BrowserActivity.kt: navega pasta a pasta (grade com miniaturas via Glide), monta a playlist em `Session`.
+- PlayerActivity.kt: Media3/ExoPlayer + `NextRenderersFactory` (FFmpeg) + PlayerView padrão; barra de topo própria
+  (voltar, título, velocidade, girar, preencher), gestos, legendas externas, retomar posição, pausa ao sair do app.
+- ImageViewerActivity.kt + ZoomImageView.kt: fotos com zoom e ViewPager2.
+- Storage.kt: listagem via DocumentsContract, classificação por extensão/MIME, `Session` (lista em memória entre telas).
+- Prefs.kt: SharedPreferences (pastas, senha, posições de retomada, ajustes). Ui.kt: helpers de interface (toda a UI é criada em código, sem XML de layout).
+
+## Decisões
+- Sem permissões de armazenamento: tudo por Storage Access Framework (funciona com USB/SD).
+- Dependências: media3 1.7.1 (a versão da NextLib `io.github.anilbeesetti:nextlib-media3ext:1.7.1-0.9.0` precisa casar com a do Media3).
+  A NextLib é GPL v3: ok para uso pessoal; se distribuir o app, distribua o código também.
+- Se a classe `NextRenderersFactory` não for encontrada, confira o pacote no README da NextLib (hoje: `io.github.anilbeesetti.nextlib.media3ext.ffdecoder`).
+
+## Ideias para depois
+- Biometria/digital além da senha; criptografar as fotos de verdade (hoje a senha só protege o acesso ao app).
+- Picture-in-picture, fila de reprodução, ordenar por data, modo "só fotos" em tela cheia com apresentação de slides.
+
+## Privacidade (v2)
+- Miniaturas: Glide com `DiskCacheStrategy.NONE` (nada de miniatura em disco); cache de memória é limpo quando o app vai para segundo plano; `App.onCreate` apaga o cache de disco antigo.
+- Discos externos (volume diferente de `primary`/`home` no provedor externalstorage): NÃO guardam permissão persistente, nome nem posição de retomada.
+  Ficam em `TempSources` (memória), e são esquecidos após 2 min fora do app ou ao fechar o app. Pastas do armazenamento interno continuam salvas.
+- Ordenação na BrowserActivity (nome, data, tamanho); a escolha fica em `Prefs.sortMode`.
+- Assinatura fixa: `app/meu.keystore` (senha `meuplayer`), para atualizar sem desinstalar. Uso pessoal; não publicar na loja com essa chave.
+
+## Ajustes v3
+- Player gira junto com o tablet (`SCREEN_ORIENTATION_FULL_SENSOR`); o botão ⟳ alterna entre "gira junto" e "travado deitado".
+- Barra de cima em duas linhas, ícones grandes. Volume: arrastar muda o volume do PRÓPRIO player (`player.volume`, passos de 1%, zona morta de 60 px); botões 🔉🔊 mudam 5%. As teclas físicas continuam mudando o volume do sistema.
+- Ordenar por tipo (vídeo, áudio, foto, depois extensão).
+
+## Ajustes v4
+- Desempenho: `Entry` guarda `sortKey`/`ext` pré-calculados; ordenação feita no executor (não na thread principal); a pasta só é recarregada uma vez (onResume só atualiza a lista). Legendas externas: filtra só os arquivos de legenda (antes era quadrático e rodava na thread principal).
+- Aleatório: botão 🔀 na pasta (vídeos/áudios ou fotos da pasta atual, sem subpastas); no player o botão de embaralhar do controle e modo repetir tudo; nas fotos, 🔀 e ▶ (apresentação a cada 5 s).
+
+## Ajustes v5 (interface do player embaixo)
+- `PlayerView.useController = false`: os controles agora são nossos, em um painel único na parte de baixo (PlayerActivity.buildUi):
+  título, linha do tempo (SeekBar), linha de ajustes (velocidade, volume, embaralhar, repetir, legenda CC, faixa de áudio, girar, preencher) e, na linha mais de baixo, ← voltar à esquerda + anterior, −10 s, play/pause, +10 s, próximo.
+- Toque simples na tela mostra/esconde o painel (some sozinho após 4 s tocando). Gestos de brilho/volume/avançar continuam.
+- Legenda e áudio: diálogo com `TrackSelectionOverride` (showTracks).
