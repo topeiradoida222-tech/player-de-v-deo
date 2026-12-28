@@ -60,7 +60,7 @@ class MainActivity : AppCompatActivity() {
         )
         header.addView(button("⚙  Ajustes") { showSettings() })
         root.addView(header)
-        root.addView(label("Versão 5 · controles do vídeo embaixo", 13f, 0xFF8A8A93.toInt()))
+        root.addView(label("Versão 6 · controles do vídeo embaixo", 13f, 0xFF8A8A93.toInt()))
 
         val actions = LinearLayout(this).apply { setPadding(0, dp(12), 0, dp(8)) }
         actions.addView(button("＋  Adicionar pasta") { pickTree.launch(null) })

@@ -49,6 +49,11 @@ e retomar de onde parou. Uso pessoal. O dono prefere receber o resultado complet
 - Desempenho: `Entry` guarda `sortKey`/`ext` pré-calculados; ordenação feita no executor (não na thread principal); a pasta só é recarregada uma vez (onResume só atualiza a lista). Legendas externas: filtra só os arquivos de legenda (antes era quadrático e rodava na thread principal).
 - Aleatório: botão 🔀 na pasta (vídeos/áudios ou fotos da pasta atual, sem subpastas); no player o botão de embaralhar do controle e modo repetir tudo; nas fotos, 🔀 e ▶ (apresentação a cada 5 s).
 
+## Ajustes v6
+- Player: linha do tempo virou a última linha do painel (bem embaixo), com o botão ← de voltar à tela anterior no canto inferior esquerdo.
+- Os botões do vídeo (⏮ ⏪ ⏸ ⏩ ⏭) ficaram centralizados, logo acima da linha do tempo.
+- Versão 6.0 (versionCode 6) para dar para conferir na tela inicial se o tablet está com o app novo.
+
 ## Ajustes v5 (interface do player embaixo)
 - `PlayerView.useController = false`: os controles agora são nossos, em um painel único na parte de baixo (PlayerActivity.buildUi):
   título, linha do tempo (SeekBar), linha de ajustes (velocidade, volume, embaralhar, repetir, legenda CC, faixa de áudio, girar, preencher) e, na linha mais de baixo, ← voltar à esquerda + anterior, −10 s, play/pause, +10 s, próximo.

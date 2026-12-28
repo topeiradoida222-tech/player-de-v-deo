@@ -139,8 +139,39 @@ class PlayerActivity : AppCompatActivity() {
         }
         panel.addView(titleView)
 
-        // linha do tempo
+        // linha de ajustes: velocidade, volume, embaralhar, repetir, legenda, áudio, girar, preencher
+        val rowSet = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        rowSet.addView(cell("−", 34f) { changeSpeed(-1) })
+        speedLabel = label("1x", 20f, bold = true).apply { gravity = Gravity.CENTER; minHeight = dp(60) }
+        rowSet.addView(speedLabel, weightParams(1.3f))
+        rowSet.addView(cell("+", 34f) { changeSpeed(+1) })
+        rowSet.addView(cell("🔉", 28f) { changeVolume(-0.05f) })
+        rowSet.addView(cell("🔊", 28f) { changeVolume(+0.05f) })
+        shuffleBtn = cell("🔀", 28f) { toggleShuffle() }
+        repeatBtn = cell("🔁", 28f) { cycleRepeat() }
+        rowSet.addView(shuffleBtn)
+        rowSet.addView(repeatBtn)
+        rowSet.addView(cell("CC", 22f) { showTracks(C.TRACK_TYPE_TEXT) })
+        rowSet.addView(cell("🎧", 28f) { showTracks(C.TRACK_TYPE_AUDIO) })
+        rowSet.addView(cell("⟳", 34f) { toggleRotation() })
+        rowSet.addView(cell("⛶", 34f) { toggleFill() })
+        panel.addView(rowSet)
+
+        // botões do vídeo: centralizados, logo acima da linha do tempo
+        val rowMain = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        rowMain.addView(View(this), weightParams(1f))
+        rowMain.addView(cell("⏮", 40f) { previous() })
+        rowMain.addView(cell("⏪", 40f) { seekBy(-10_000) })
+        playBtn = cell("⏸", 50f) { togglePlay() }
+        rowMain.addView(playBtn)
+        rowMain.addView(cell("⏩", 40f) { seekBy(10_000) })
+        rowMain.addView(cell("⏭", 40f) { next() })
+        rowMain.addView(View(this), weightParams(1f))
+        panel.addView(rowMain)
+
+        // linha do tempo: a última coisa embaixo, com o voltar no canto inferior esquerdo
         val timeRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        timeRow.addView(cell("←", 44f) { finish() }, LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.WRAP_CONTENT))
         timeCur = label("0:00", 15f).apply { minWidth = dp(60); gravity = Gravity.CENTER }
         timeDur = label("0:00", 15f).apply { minWidth = dp(60); gravity = Gravity.CENTER }
         seekBar = SeekBar(this).apply {
@@ -173,36 +204,6 @@ class PlayerActivity : AppCompatActivity() {
         timeRow.addView(seekBar, weightParams(1f))
         timeRow.addView(timeDur)
         panel.addView(timeRow)
-
-        // linha de ajustes: velocidade, volume, embaralhar, repetir, legenda, áudio, girar, preencher
-        val rowSet = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        rowSet.addView(cell("−", 34f) { changeSpeed(-1) })
-        speedLabel = label("1x", 20f, bold = true).apply { gravity = Gravity.CENTER; minHeight = dp(60) }
-        rowSet.addView(speedLabel, weightParams(1.3f))
-        rowSet.addView(cell("+", 34f) { changeSpeed(+1) })
-        rowSet.addView(cell("🔉", 28f) { changeVolume(-0.05f) })
-        rowSet.addView(cell("🔊", 28f) { changeVolume(+0.05f) })
-        shuffleBtn = cell("🔀", 28f) { toggleShuffle() }
-        repeatBtn = cell("🔁", 28f) { cycleRepeat() }
-        rowSet.addView(shuffleBtn)
-        rowSet.addView(repeatBtn)
-        rowSet.addView(cell("CC", 22f) { showTracks(C.TRACK_TYPE_TEXT) })
-        rowSet.addView(cell("🎧", 28f) { showTracks(C.TRACK_TYPE_AUDIO) })
-        rowSet.addView(cell("⟳", 34f) { toggleRotation() })
-        rowSet.addView(cell("⛶", 34f) { toggleFill() })
-        panel.addView(rowSet)
-
-        // linha principal (a mais de baixo): voltar à esquerda + anterior, -10s, play, +10s, próximo
-        val rowMain = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        rowMain.addView(cell("←", 46f) { finish() })
-        rowMain.addView(cell("⏮", 38f) { previous() })
-        rowMain.addView(cell("⏪", 38f) { seekBy(-10_000) })
-        playBtn = cell("⏸", 46f) { togglePlay() }
-        rowMain.addView(playBtn)
-        rowMain.addView(cell("⏩", 38f) { seekBy(10_000) })
-        rowMain.addView(cell("⏭", 38f) { next() })
-        rowMain.addView(View(this), weightParams(1f))
-        panel.addView(rowMain)
 
         root.addView(panel, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
