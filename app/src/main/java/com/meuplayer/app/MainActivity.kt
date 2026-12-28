@@ -55,12 +55,15 @@ class MainActivity : AppCompatActivity() {
 
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(
-            label("Meu Player", 26f, bold = true),
+            label("Meu Player NOVO", 26f, bold = true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         )
         header.addView(button("⚙  Ajustes") { showSettings() })
         root.addView(header)
-        root.addView(label("Versão 6 · controles do vídeo embaixo", 13f, 0xFF8A8A93.toInt()))
+        root.addView(
+            label("✔ VERSÃO 7 NOVA · controles do vídeo embaixo", 20f, 0xFF4CAF50.toInt(), bold = true)
+                .apply { setPadding(0, dp(6), 0, dp(6)) }
+        )
 
         val actions = LinearLayout(this).apply { setPadding(0, dp(12), 0, dp(8)) }
         actions.addView(button("＋  Adicionar pasta") { pickTree.launch(null) })

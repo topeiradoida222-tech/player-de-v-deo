@@ -49,6 +49,13 @@ e retomar de onde parou. Uso pessoal. O dono prefere receber o resultado complet
 - Desempenho: `Entry` guarda `sortKey`/`ext` pré-calculados; ordenação feita no executor (não na thread principal); a pasta só é recarregada uma vez (onResume só atualiza a lista). Legendas externas: filtra só os arquivos de legenda (antes era quadrático e rodava na thread principal).
 - Aleatório: botão 🔀 na pasta (vídeos/áudios ou fotos da pasta atual, sem subpastas); no player o botão de embaralhar do controle e modo repetir tudo; nas fotos, 🔀 e ▶ (apresentação a cada 5 s).
 
+## Ajustes v7 (para descobrir qual app está instalado no tablet)
+- Nome do app mudou para "Meu Player NOVO" (aparece embaixo do ícone e em Configurações > Apps).
+- Tela inicial mostra "✔ VERSÃO 7 NOVA · controles do vídeo embaixo" em verde e fonte grande.
+- Título do vídeo no player começa com "v7 · ".
+- O APK gerado pelo GitHub agora se chama `MeuPlayer-v7-INSTALE-ESTE.apk` (antes era `app-debug.apk`,
+  que podia se confundir com um APK velho de mesmo nome já guardado no tablet).
+
 ## Ajustes v6
 - Player: linha do tempo virou a última linha do painel (bem embaixo), com o botão ← de voltar à tela anterior no canto inferior esquerdo.
 - Os botões do vídeo (⏮ ⏪ ⏸ ⏩ ⏭) ficaram centralizados, logo acima da linha do tempo.
