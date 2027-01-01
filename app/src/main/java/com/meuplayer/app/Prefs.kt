@@ -43,6 +43,11 @@ object Prefs {
         get() = sp.getFloat("pvol", 1f)
         set(v) { sp.edit().putFloat("pvol", v).apply() }
 
+    /** No navegador de pastas, mostrar também arquivos que não são vídeo/áudio/foto (para o gerenciador). */
+    var showAllFiles: Boolean
+        get() = sp.getBoolean("show_all", true)
+        set(v) { sp.edit().putBoolean("show_all", v).apply() }
+
     // ---- Senha (guardada só como hash PBKDF2 com sal) ----
     val hasPin: Boolean get() = sp.contains("pin_hash")
 
@@ -86,7 +91,7 @@ object Prefs {
         return List(a.length()) { a.getString(it) }
     }
 
-    private fun saveSources(l: List<String>) {
+    fun setSources(l: List<String>) {
         val a = JSONArray()
         l.forEach { a.put(it) }
         sp.edit().putString("sources", a.toString()).apply()
@@ -94,11 +99,11 @@ object Prefs {
 
     fun addSource(u: String) {
         val l = sources().toMutableList()
-        if (u !in l) { l.add(u); saveSources(l) }
+        if (u !in l) { l.add(u); setSources(l) }
     }
 
     fun removeSource(u: String) {
-        saveSources(sources().filter { it != u })
+        setSources(sources().filter { it != u })
     }
 
     // ---- Retomar de onde parou ----

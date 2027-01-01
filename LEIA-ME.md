@@ -13,6 +13,11 @@ Feito para o Galaxy Tab A7 (Android 12), mas roda em qualquer Android 8 ou mais 
 - Fotos: JPG, PNG, WebP, GIF, BMP, HEIC; zoom com pinça, toque duplo e passar de foto deslizando.
 - Senha para abrir o app (e pede de novo depois de um tempo fora do app), bloqueio de print/gravação de tela
   e prévia escondida na tela de apps recentes.
+- Gerenciador de arquivos dentro das pastas (versão 9): segure um arquivo ou pasta para selecionar e
+  renomear, mover, copiar, excluir (com confirmação), compartilhar, abrir com outro app ou ver detalhes.
+  Também dá para criar pasta, pesquisar pelo nome e selecionar vários itens de uma vez.
+  Copiar/Mover pede a pasta de destino. Apagar é definitivo (não tem lixeira). Pastas `Android/data` e
+  `Android/obb` continuam bloqueadas pelo Android.
 
 ## Passo a passo
 1. Instale o Android Studio: https://developer.android.com/studio (instalação padrão; ele baixa o SDK sozinho).

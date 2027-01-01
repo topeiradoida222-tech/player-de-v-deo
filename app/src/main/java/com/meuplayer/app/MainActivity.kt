@@ -31,9 +31,8 @@ class MainActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG
                 ).show()
             } else {
-                try {
-                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                } catch (e: Exception) { /* segue assim mesmo */ }
+                // Guarda leitura E escrita: é o que permite renomear, apagar, copiar, mover e criar pasta.
+                Storage.persistTree(this, uri)
                 Prefs.addSource(uri.toString())
             }
             refresh()
@@ -61,7 +60,7 @@ class MainActivity : AppCompatActivity() {
         header.addView(button("⚙  Ajustes") { showSettings() })
         root.addView(header)
         root.addView(
-            label("✔ VERSÃO 8 NOVA · controles do vídeo embaixo", 20f, 0xFF4CAF50.toInt(), bold = true)
+            label("✔ VERSÃO 9 NOVA · gerenciador de arquivos: segure um item para renomear, apagar, copiar ou mover", 18f, 0xFF4CAF50.toInt(), bold = true)
                 .apply { setPadding(0, dp(6), 0, dp(6)) }
         )
 
@@ -165,11 +164,7 @@ class MainActivity : AppCompatActivity() {
                         if (isTemp) {
                             TempSources.remove(s)
                         } else {
-                            try {
-                                contentResolver.releasePersistableUriPermission(
-                                    Uri.parse(s), Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                )
-                            } catch (e: Exception) { /* ok */ }
+                            Storage.releaseTree(this, Uri.parse(s))
                             Prefs.removeSource(s)
                         }
                         refresh()
@@ -232,6 +227,12 @@ class MainActivity : AppCompatActivity() {
                 }
                 Toast.makeText(this, "Alterado.", Toast.LENGTH_SHORT).show()
             }
+        }
+
+        labels.add("Nas pastas, mostrar todos os arquivos (para o gerenciador): " + if (Prefs.showAllFiles) "sim" else "não, só vídeos/áudios/fotos")
+        actions.add {
+            Prefs.showAllFiles = !Prefs.showAllFiles
+            Toast.makeText(this, "Alterado. Vale ao abrir uma pasta.", Toast.LENGTH_LONG).show()
         }
 
         labels.add("Capturas de tela: " + if (Prefs.secureScreen) "bloqueadas (recomendado)" else "permitidas")

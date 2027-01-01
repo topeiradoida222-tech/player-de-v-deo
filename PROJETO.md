@@ -49,6 +49,25 @@ e retomar de onde parou. Uso pessoal. O dono prefere receber o resultado complet
 - Desempenho: `Entry` guarda `sortKey`/`ext` pré-calculados; ordenação feita no executor (não na thread principal); a pasta só é recarregada uma vez (onResume só atualiza a lista). Legendas externas: filtra só os arquivos de legenda (antes era quadrático e rodava na thread principal).
 - Aleatório: botão 🔀 na pasta (vídeos/áudios ou fotos da pasta atual, sem subpastas); no player o botão de embaralhar do controle e modo repetir tudo; nas fotos, 🔀 e ▶ (apresentação a cada 5 s).
 
+## Ajustes v9 (gerenciador de arquivos dentro do navegador de pastas)
+- `BrowserActivity` virou também um gerenciador de arquivos básico, sem mexer no player (v8 continua igual):
+  segure um item (ou toque em "☑ Selecionar") para entrar no modo de seleção; a barra de seleção tem
+  Renomear, Mover, Copiar, Excluir (com confirmação; pasta apaga tudo dentro), Compartilhar, Abrir com e Detalhes.
+- Botões novos na barra: "＋ Nova pasta" e "🔍 Pesquisar" (filtra pelo nome dentro da pasta atual).
+- Arquivos que não são vídeo/áudio/foto (pdf, zip, txt, legenda…) aparecem na grade com tamanho e extensão;
+  tocar neles abre o "Abrir com" do Android. Dá para voltar ao estilo antigo em Ajustes → "mostrar todos os arquivos".
+- Pasta de destino de Copiar/Mover: nova `FolderPickerActivity` (lista locais, navega em subpastas, confirma).
+  Copiar usa `Storage.copyEntry` (cria o documento e passa o conteúdo em blocos; pastas copiam com subpastas;
+  se falhar/cancelar, apaga o parcial). Mover tenta `DocumentsContract.moveDocument` (mesma memória) e, se não der,
+  copia tudo e só então apaga o original. Nome repetido no destino vira "nome (1).ext". Barra de progresso com Cancelar.
+- Permissão de escrita: ao adicionar pasta, `MainActivity` agora guarda READ+WRITE (`Storage.persistTree`).
+  Pastas antigas que só tinham leitura mostram uma faixa "🔒 Esta pasta está só para leitura" no navegador;
+  tocar nela (ou tentar alterar) abre o seletor do Android uma vez para liberar. Discos externos continuam sem
+  permissão persistente (só valem na sessão, via `TempSources`).
+- `Storage.kt`: `canWrite`, `persistTree`, `releaseTree`, `replaceSource`, `uniqueName`, `freeNameIn`, `createFolder`,
+  `rename`, `delete`, `copyEntry`, `moveEntry`, `listChildren(..., includeHidden)`.
+- `Prefs`: `showAllFiles` (padrão true) e `setSources`. `Android/data` e `Android/obb` continuam bloqueados pelo Android.
+
 ## Ajustes v8 (posição do painel calculada na mão)
 - Fotos da v7 no tablet provaram que a v7 estava instalada, mas o painel aparecia errado:
   título e ajustes no topo, botões do vídeo no meio da tela e a linha do tempo sumida.
