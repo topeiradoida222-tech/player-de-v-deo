@@ -523,7 +523,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun Entry.ext() = name.substringAfterLast('.', "").lowercase()
 
     private fun updateTitle() {
-        titleView.text = "v8 · " + (entries.getOrNull(currentIdx)?.name ?: "")
+        titleView.text = "v10 · " + (entries.getOrNull(currentIdx)?.name ?: "")
     }
 
     // ----------------------------------------------------------- Controles

@@ -1,8 +1,10 @@
 package com.meuplayer.app
 
+import android.Manifest
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
@@ -13,12 +15,26 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import java.io.File
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var listBox: LinearLayout
     private val io = Executors.newSingleThreadExecutor()
+    private var openManagerAfterGrant = false
+
+    // Android 10 ou anterior: permissões normais de leitura/escrita
+    private val legacyPerms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+        val ok = AllFiles.hasAccess(this)
+        if (ok) {
+            openManager(AllFiles.primaryRoot(this))
+        } else {
+            openManagerAfterGrant = false
+            Toast.makeText(this, "Sem a permissão o gerenciador não consegue ver a memória. Tente de novo.", Toast.LENGTH_LONG).show()
+        }
+        refresh()
+    }
 
     private val pickTree = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -60,7 +76,7 @@ class MainActivity : AppCompatActivity() {
         header.addView(button("⚙  Ajustes") { showSettings() })
         root.addView(header)
         root.addView(
-            label("✔ VERSÃO 9 NOVA · gerenciador de arquivos: segure um item para renomear, apagar, copiar ou mover", 18f, 0xFF4CAF50.toInt(), bold = true)
+            label("✔ VERSÃO 10 NOVA · gerenciador de arquivos abre a memória inteira (tablet, cartão e pendrive)", 18f, 0xFF4CAF50.toInt(), bold = true)
                 .apply { setPadding(0, dp(6), 0, dp(6)) }
         )
 
@@ -84,6 +100,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (openManagerAfterGrant && AllFiles.hasAccess(this)) {
+            openManagerAfterGrant = false
+            openManager(AllFiles.primaryRoot(this))
+        }
         refresh()
         if (!Prefs.hasPin && !Prefs.pinAsked) {
             Prefs.pinAsked = true
@@ -106,18 +126,124 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // ---------------- Gerenciador de arquivos (v10: memória inteira) ----------------
+
+    private fun addManagerCard(icon: String, title: String, sub: String, highlight: Boolean, onClick: () -> Unit) {
+        val card = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundBg(if (highlight) 0xFF2A2118.toInt() else 0xFF1F1F24.toInt(), dp(16).toFloat())
+            setPadding(dp(20), dp(18), dp(20), dp(18))
+            isClickable = true
+            isFocusable = true
+        }
+        card.addView(label(icon, 28f))
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), 0, 0, 0)
+        }
+        col.addView(label(title, 18f, bold = true))
+        col.addView(label(sub, 13f, 0xFF8A8A93.toInt()))
+        card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        card.addView(label("›", 28f, 0xFF8A8A93.toInt()))
+        card.setOnClickListener { onClick() }
+        listBox.addView(card, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(10) })
+    }
+
+    private fun addManagerSection() {
+        listBox.addView(
+            label("📂  Gerenciador de arquivos", 20f, 0xFFFFB74D.toInt(), bold = true)
+                .apply { setPadding(0, dp(8), 0, 0) }
+        )
+        if (!AllFiles.hasAccess(this)) {
+            listBox.addView(
+                label(
+                    "Para ver a memória inteira como o “Meus Arquivos”, o Meu Player precisa da permissão “Acesso a todos os arquivos” do Android. " +
+                        "Toque no cartão abaixo para liberar (não apaga nada).",
+                    14f, 0xFFB0B0B8.toInt()
+                ).apply { setPadding(0, dp(6), 0, 0) }
+            )
+            addManagerCard(
+                "🔓",
+                "Liberar acesso à memória",
+                "Toque para abrir os Ajustes e ligar “Acesso a todos os arquivos”",
+                highlight = true
+            ) { requestManagerAccess() }
+            return
+        }
+        val vols = try { AllFiles.volumes(this) } catch (e: Exception) { emptyList() }
+        if (vols.isEmpty()) {
+            addManagerCard(
+                "📂",
+                "Armazenamento interno",
+                "Toque para abrir as pastas e arquivos",
+                highlight = true
+            ) { openManager(AllFiles.primaryRoot(this) ?: File("/storage/emulated/0")) }
+            return
+        }
+        for (v in vols) {
+            val icon = when {
+                v.primary -> "📂"
+                v.label.contains("USB", true) || v.label.contains("pendrive", true) -> "🔌"
+                else -> "💾"
+            }
+            val free = AllFiles.freeSpaceText(v.root)
+            val sub = (if (free != null) "$free · " else "") + "Toque para abrir todas as pastas"
+            addManagerCard(icon, v.label, sub, highlight = v.primary) { openManager(v.root) }
+        }
+        listBox.addView(
+            label(
+                "Abre a raiz da memória, com renomear, apagar, copiar, mover, criar pasta, pesquisar, compartilhar e abrir com. " +
+                    "O Android bloqueia só Android/data e Android/obb.",
+                13f, 0xFF8A8A93.toInt()
+            ).apply { setPadding(0, dp(8), 0, 0) }
+        )
+    }
+
+    private fun requestManagerAccess() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            openManagerAfterGrant = true
+            if (!AllFiles.openSettings(this)) {
+                openManagerAfterGrant = false
+                Toast.makeText(
+                    this,
+                    "Não consegui abrir a tela de Ajustes. Vá em Ajustes → Apps → Meu Player NOVO → Acesso especial → Acesso a todos os arquivos.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        } else {
+            legacyPerms.launch(
+                arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            )
+        }
+    }
+
+    private fun openManager(path: File?) {
+        val p = path ?: AllFiles.primaryRoot(this) ?: return
+        startActivity(
+            Intent(this, FileManagerActivity::class.java)
+                .putExtra("path", p.absolutePath)
+        )
+    }
+
     private fun render(sources: List<Pair<String, Boolean>>, names: List<String?>) {
         listBox.removeAllViews()
+        addManagerSection()
+        listBox.addView(
+            label("Meu Player · pastas de vídeos e fotos", 20f, Color.WHITE, bold = true)
+                .apply { setPadding(0, dp(26), 0, 0) }
+        )
         // disco externo que foi desconectado some da lista sozinho
         sources.forEachIndexed { i, p -> if (p.second && names.getOrNull(i) == null) TempSources.remove(p.first) }
         val items = sources.indices.filter { !(sources[it].second && names.getOrNull(it) == null) }
         if (items.isEmpty()) {
             listBox.addView(label(
-                "Nenhuma pasta ainda.\n\nToque em “Adicionar pasta” e escolha onde estão seus vídeos e fotos.\n\n" +
+                "Nenhuma pasta adicionada ainda.\n\nPara ver só seus vídeos e fotos aqui na tela inicial, toque em “Adicionar pasta” e escolha uma pasta.\n\n" +
                     "Pastas do tablet ficam salvas. Pendrive, cartão e HD externo NÃO ficam salvos: " +
                     "você escolhe de novo cada vez, e nada deles fica guardado no tablet.",
                 16f, 0xFFB0B0B8.toInt()
-            ).apply { setPadding(0, dp(24), 0, 0) })
+            ).apply { setPadding(0, dp(14), 0, dp(24)) })
             return
         }
         items.forEach { i ->

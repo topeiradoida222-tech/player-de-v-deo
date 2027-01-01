@@ -11,8 +11,8 @@ android {
         applicationId = "com.meuplayer.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "9.0"
+        versionCode = 10
+        versionName = "10.0"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }

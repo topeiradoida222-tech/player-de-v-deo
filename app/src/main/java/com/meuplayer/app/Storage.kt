@@ -53,7 +53,10 @@ class CancelledException : Exception("Cancelado")
 object Storage {
     /** true se o arquivo/pasta está num volume que não é o armazenamento interno do aparelho. */
     fun isExternal(uri: Uri): Boolean = try {
-        if (uri.authority != "com.android.externalstorage.documents") {
+        if (uri.scheme == "file") {
+            val p = uri.path ?: return true
+            !(p.startsWith("/storage/emulated/0") || p.startsWith("/storage/self/primary") || p.startsWith("/sdcard"))
+        } else if (uri.authority != "com.android.externalstorage.documents") {
             false
         } else {
             val id = try {

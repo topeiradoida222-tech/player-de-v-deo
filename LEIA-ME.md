@@ -1,6 +1,7 @@
 # Meu Player — como gerar o APK no Windows
 
-App de vídeo, áudio e fotos para Android, sem anúncios, sem internet e sem permissões.
+App de vídeo, áudio e fotos para Android, sem anúncios e sem internet. Na versão 10 pede a permissão
+"Acesso a todos os arquivos" para o gerenciador abrir a memória inteira (uso pessoal, instalação direta).
 Feito para o Galaxy Tab A7 (Android 12), mas roda em qualquer Android 8 ou mais novo.
 
 ## O que ele faz
@@ -13,11 +14,14 @@ Feito para o Galaxy Tab A7 (Android 12), mas roda em qualquer Android 8 ou mais 
 - Fotos: JPG, PNG, WebP, GIF, BMP, HEIC; zoom com pinça, toque duplo e passar de foto deslizando.
 - Senha para abrir o app (e pede de novo depois de um tempo fora do app), bloqueio de print/gravação de tela
   e prévia escondida na tela de apps recentes.
-- Gerenciador de arquivos dentro das pastas (versão 9): segure um arquivo ou pasta para selecionar e
-  renomear, mover, copiar, excluir (com confirmação), compartilhar, abrir com outro app ou ver detalhes.
-  Também dá para criar pasta, pesquisar pelo nome e selecionar vários itens de uma vez.
-  Copiar/Mover pede a pasta de destino. Apagar é definitivo (não tem lixeira). Pastas `Android/data` e
-  `Android/obb` continuam bloqueadas pelo Android.
+- Gerenciador de arquivos com acesso à memória inteira (versão 10): na tela inicial, os cartões
+  "Gerenciador de arquivos" abrem a raiz do armazenamento interno, do cartão SD e do pendrive (como o
+  "Meus Arquivos"). Segure um arquivo ou pasta para selecionar e renomear, mover, copiar, excluir
+  (com confirmação), compartilhar, abrir com outro app ou ver detalhes. Também dá para criar pasta,
+  pesquisar pelo nome, selecionar vários itens e ordenar. Copiar/Mover pede a pasta de destino.
+  Apagar é definitivo (não tem lixeira). Pastas `Android/data` e `Android/obb` continuam bloqueadas pelo Android.
+  Na primeira vez, toque em "🔓 Liberar acesso à memória" e ligue "Acesso a todos os arquivos" para o
+  "Meu Player NOVO" nos Ajustes do Android.
 
 ## Passo a passo
 1. Instale o Android Studio: https://developer.android.com/studio (instalação padrão; ele baixa o SDK sozinho).
@@ -36,8 +40,9 @@ Atalho: com o tablet no cabo e "Depuração USB" ligada (Opções do desenvolved
 ## Pendrive / cartão de memória
 Conecte pelo adaptador USB-C/OTG, toque em **Adicionar pasta** e escolha o pendrive no menu lateral.
 A permissão fica guardada; se você tirar o pendrive, a pasta aparece como indisponível até conectar de novo.
-No Android 11+ o sistema não deixa escolher a raiz do armazenamento interno nem a pasta Download inteira;
-escolha uma subpasta (ex.: Movies ou uma pasta sua).
+No Android 11+ o sistema não deixa escolher a raiz do armazenamento interno nem a pasta Download inteira
+pelo "Adicionar pasta"; escolha uma subpasta (ex.: Movies ou uma pasta sua). Para ver a memória inteira
+a partir da raiz, use os cartões do **Gerenciador de arquivos** (versão 10).
 
 ## Sobre a senha
 - Ela protege o ACESSO AO APP. Os arquivos continuam nas pastas originais, e qualquer gerenciador de arquivos os vê.

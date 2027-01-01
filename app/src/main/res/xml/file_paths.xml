@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Permite compartilhar/abrir com outro app qualquer arquivo que o Meu Player consegue ler
+         (memória interna, cartão SD e pendrive). O acesso só vale para o arquivo liberado no Intent. -->
+    <root-path name="root" path="." />
+    <external-path name="external" path="." />
+    <external-files-path name="ext_files" path="." />
+</paths>

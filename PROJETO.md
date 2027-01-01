@@ -7,9 +7,9 @@ Player de vídeo/áudio/fotos para o Galaxy Tab A7 (Android 12) do dono, sem an�
 e retomar de onde parou. Uso pessoal. O dono prefere receber o resultado completo, sem propostas "em etapas".
 
 ## Estado
-- Código completo escrito, MAS NUNCA FOI COMPILADO (o ambiente onde foi escrito não tinha Android SDK nem acesso ao Maven do Google).
-  O primeiro passo é rodar o build e corrigir qualquer erro de compilação.
-- Build: Android Studio no Windows, `Build > Build APK(s)`. Gradle 8.10.2, AGP 8.7.3, Kotlin 2.1.21, compileSdk 35, minSdk 26.
+- v10 compilada localmente (Gradle, JDK 17, SDK 35) e no GitHub Actions; em teste no tablet do dono.
+- Build: Android Studio no Windows, `Build > Build APK(s)`, ou `./gradlew assembleDebug`. Gradle 8.10.2, AGP 8.7.3,
+  Kotlin 2.1.21, compileSdk 35, minSdk 26, targetSdk 34.
 
 ## Arquitetura (pasta app/src/main/java/com/meuplayer/app)
 - App.kt: callbacks de ciclo de vida de todas as telas. Aplica FLAG_SECURE e controla o bloqueio por senha
@@ -24,7 +24,9 @@ e retomar de onde parou. Uso pessoal. O dono prefere receber o resultado complet
 - Prefs.kt: SharedPreferences (pastas, senha, posições de retomada, ajustes). Ui.kt: helpers de interface (toda a UI é criada em código, sem XML de layout).
 
 ## Decisões
-- Sem permissões de armazenamento: tudo por Storage Access Framework (funciona com USB/SD).
+- v10: gerenciador de arquivos usa `MANAGE_EXTERNAL_STORAGE` ("Acesso a todos os arquivos") + `java.io.File` para
+  abrir a raiz da memória interna, cartão SD e pendrive (o seletor SAF do Android 12 bloqueia escolher a raiz).
+  As pastas antigas do player (SAF) continuam funcionando do jeito que estavam.
 - Dependências: media3 1.7.1 (a versão da NextLib `io.github.anilbeesetti:nextlib-media3ext:1.7.1-0.9.0` precisa casar com a do Media3).
   A NextLib é GPL v3: ok para uso pessoal; se distribuir o app, distribua o código também.
 - Se a classe `NextRenderersFactory` não for encontrada, confira o pacote no README da NextLib (hoje: `io.github.anilbeesetti.nextlib.media3ext.ffdecoder`).
@@ -48,6 +50,32 @@ e retomar de onde parou. Uso pessoal. O dono prefere receber o resultado complet
 ## Ajustes v4
 - Desempenho: `Entry` guarda `sortKey`/`ext` pré-calculados; ordenação feita no executor (não na thread principal); a pasta só é recarregada uma vez (onResume só atualiza a lista). Legendas externas: filtra só os arquivos de legenda (antes era quadrático e rodava na thread principal).
 - Aleatório: botão 🔀 na pasta (vídeos/áudios ou fotos da pasta atual, sem subpastas); no player o botão de embaralhar do controle e modo repetir tudo; nas fotos, 🔀 e ▶ (apresentação a cada 5 s).
+
+## Ajustes v10 (gerenciador de arquivos com acesso à memória inteira)
+- `AllFiles.kt`: `hasAccess` (Environment.isExternalStorageManager no Android 11+; READ+WRITE no 10 ou anterior),
+  `openSettings` (ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION), `volumes` (StorageManager.storageVolumes:
+  interno, cartão SD, pendrive), `primaryRoot`, `volumeOf`, `isInside`, `freeSpaceText`, `mimeOf`, `entryOf`,
+  `FileItem` (arquivo/pasta com nome, tamanho, data, tipo).
+- `FileManagerActivity.kt`: tela inicial do gerenciador = lista de locais (interno/SD/pendrive com espaço livre);
+  dentro de uma pasta = grade com miniaturas, caminho, ordenar, "Locais", "Nova pasta", "Pesquisar" (nome),
+  "Selecionar", e na seleção: Renomear, Mover, Copiar, Excluir (confirmação, definitivo), Compartilhar,
+  Abrir com, Detalhes. Vídeos/áudios abrem no `PlayerActivity` e fotos no `ImageViewerActivity` usando
+  `Entry.uri = file://…` via `Session` (legendas externas continuam vindo de `Session.siblings`).
+  Copiar/mover: `java.io.File` em blocos de 256 KB com cancelamento; copiar tem rollback do parcial; mover tenta
+  `renameTo` e, se cair em outro volume, copia e só então apaga o original; nome repetido vira "nome (1).ext";
+  não deixa pasta ir para dentro dela mesma.
+- `PathPickerActivity.kt`: escolhe a pasta de destino (locais + subpastas) e devolve `path`.
+- `MainActivity.kt`: tela inicial ganhou a seção "📂 Gerenciador de arquivos" com cartão para liberar o acesso
+  (abre Ajustes; ao voltar com a permissão ligada, abre o gerenciador na memória interna) e um cartão por volume.
+  As pastas SAF antigas continuam logo abaixo ("Meu Player · pastas de vídeos e fotos").
+- `AndroidManifest.xml`: `MANAGE_EXTERNAL_STORAGE` (tools:ignore ScopedStorage), READ/WRITE com maxSdkVersion 29,
+  `requestLegacyExternalStorage=true`, `FileManagerActivity`, `PathPickerActivity` e `FileProvider`
+  (`${applicationId}.fileprovider`, `res/xml/file_paths.xml` com root-path/external-path) para Compartilhar/Abrir com.
+- `Storage.isExternal` entende `file://`: só `/storage/emulated/0`, `/storage/self/primary` e `/sdcard` contam como
+  internos; cartão SD e pendrive continuam sem guardar posição de retomada.
+- Limitações: `Android/data` e `Android/obb` continuam bloqueados pelo Android; a permissão `MANAGE_EXTERNAL_STORAGE`
+  é permitida para instalação direta (side-load), mas a Play Store restringe apps com ela. Uso pessoal.
+- Título do vídeo agora começa com "v10 · "; faixa verde "✔ VERSÃO 10 NOVA"; APK `MeuPlayer-v10-INSTALE-ESTE.apk`.
 
 ## Ajustes v9 (gerenciador de arquivos dentro do navegador de pastas)
 - `BrowserActivity` virou também um gerenciador de arquivos básico, sem mexer no player (v8 continua igual):
